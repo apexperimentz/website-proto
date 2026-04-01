@@ -1,36 +1,94 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# AccelRyde — Marketing Website
+
+Dark-themed marketing site for AccelRyde built with Next.js 14+, TypeScript, and Tailwind CSS.
 
 ## Getting Started
 
-First, run the development server:
-
 ```bash
+npm install
+cp .env.example .env.local
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Waitlist Endpoint Setup (Google Apps Script)
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+The beta waitlist form submits to a Google Apps Script Web App that appends rows to a Google Sheet.
 
-## Learn More
+### 1. Create the Apps Script
 
-To learn more about Next.js, take a look at the following resources:
+1. Open your Google Sheet: https://docs.google.com/spreadsheets/d/1kdPDLvupnU6L8ZNEMI9zf0kyoWhPYLbBaHwD8vgRRJU/edit
+2. Go to **Extensions > Apps Script**
+3. Replace the code with:
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```javascript
+function doPost(e) {
+  var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+  var data = JSON.parse(e.postData.contents);
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+  sheet.appendRow([
+    data.email,
+    data.timestamp,
+    data.source || "marketing"
+  ]);
 
-## Deploy on Vercel
+  return ContentService
+    .createTextOutput(JSON.stringify({ status: "ok" }))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+4. Click **Deploy > New deployment**
+5. Select **Web app**
+6. Set "Execute as" to **Me** and "Who has access" to **Anyone**
+7. Click **Deploy** and copy the Web App URL
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+### 2. Configure the environment
+
+Add the Web App URL to `.env.local`:
+
+```
+WAITLIST_WEBAPP_URL=https://script.google.com/macros/s/YOUR_SCRIPT_ID/exec
+```
+
+## Store Badge Compliance
+
+The store badges in `StoreBadges.tsx` use inline SVG representations. Before going live:
+
+- Replace with official Apple App Store and Google Play badge assets from:
+  - https://developer.apple.com/app-store/marketing/guidelines/
+  - https://play.google.com/intl/en_us/badges/
+- Ensure "Coming Soon" treatment is preserved (dimmed badges + "Soon" ribbon)
+
+## Project Structure
+
+```
+src/
+  app/
+    page.tsx           — Home page (hero, features, waitlist)
+    privacy/page.tsx   — Privacy policy
+    api/waitlist/      — Waitlist API proxy route
+    sitemap.ts         — Dynamic sitemap
+    robots.ts          — Robots.txt
+    layout.tsx         — Root layout with SEO metadata
+    globals.css        — Theme, animations, global styles
+  components/
+    Navbar.tsx         — Sticky nav with mobile menu
+    Hero.tsx           — Hero section with CTAs
+    GradientMesh.tsx   — Animated gradient background
+    StoreBadges.tsx    — App Store / Play Store badges (coming soon)
+    Features.tsx       — Numbered feature sections (01-05)
+    Waitlist.tsx       — Beta waitlist email form
+    Footer.tsx         — Footer with about copy and links
+```
+
+## Deployment
+
+Deploy to Vercel:
+
+```bash
+npm run build
+```
+
+Or push to GitHub and connect to Vercel for automatic deployments.
